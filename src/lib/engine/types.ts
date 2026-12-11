@@ -1,60 +1,18 @@
-export type ProviderId =
-  | "openai"
-  | "anthropic"
-  | "google"
-  | "mistral"
-  | "deepseek"
-  | "groq";
+import type {
+  ModelPricingSpec,
+  ProviderId,
+  QualityRequirement,
+  QualityTierRank,
+  TaskType,
+} from "@/lib/pricing/types";
 
-export type ModelSizeTier = "flagship" | "mid" | "small";
-
-export type TaskType =
-  | "chat"
-  | "classification"
-  | "summarization"
-  | "code_generation"
-  | "rag_qa"
-  | "agentic";
-
-export type QualityRequirement =
-  | "must_stay_frontier"
-  | "good_enough"
-  | "cheapest_that_works";
-
-export type QualityTierRank = 1 | 2 | 3; // 3 = Frontier, 2 = Strong Mid-tier, 1 = Fast / Economy
-
-export interface CachePricingSpec {
-  supported: boolean;
-  minPrefixTokens: number;
-  writeCostPer1MTokensUsd: number;
-  readCostPer1MTokensUsd: number;
-  ttlDescription: string;
-  notes: string;
-}
-
-export interface BatchPricingSpec {
-  supported: boolean;
-  discountFraction: number; // e.g. 0.50 for 50% off
-  turnaroundHours: number;
-  notes: string;
-}
-
-export interface ModelSpec {
-  id: string;
-  provider: ProviderId;
-  displayName: string;
-  sizeTier: ModelSizeTier;
-  inputPer1MTokensUsd: number;
-  outputPer1MTokensUsd: number;
-  contextWindowTokens: number;
-  caching: CachePricingSpec;
-  batch: BatchPricingSpec;
-  pricingSourceUrl: string;
-  lastVerifiedDate: string; // YYYY-MM-DD
-  qualityTierByTask: Record<TaskType, QualityTierRank>;
-  strengths: string;
-  tradeOffs: string;
-}
+export type {
+  ModelPricingSpec,
+  ProviderId,
+  QualityRequirement,
+  QualityTierRank,
+  TaskType,
+};
 
 export interface WorkloadInput {
   id: string;
@@ -71,13 +29,33 @@ export interface WorkloadInput {
 }
 
 export interface LeverBreakdown {
+  baselineInputUsd: number;
+  baselineOutputUsd: number;
   baselineMonthlyUsd: number;
+  annualBaselineUsd: number;
+
+  // Step 2: Model Downgrade
+  afterDowngradeMonthlyUsd: number;
   downgradeSavingsUsd: number;
+
+  // Step 3: Prompt Caching (on recommended/selected model)
+  afterCachingMonthlyUsd: number;
   cachingSavingsUsd: number;
+
+  // Step 4: Batch Processing (on remaining post-cache cost)
+  afterBatchMonthlyUsd: number;
   batchSavingsUsd: number;
-  routingSavingsUsd: number;
+
+  // Step 5: Smart Routing (on remaining non-batch traffic)
   afterRoutingMonthlyUsd: number;
-  committedCapacitySavingsUsd: number; // Hypothetical 20% Meterline assumption
+  routingSavingsUsd: number;
+
+  // Pre-committed API-only totals (before Meterline 20% assumption)
+  preCommittedMonthlyUsd: number;
+  preCommittedSavingsUsd: number;
+
+  // Step 6: Meterline Committed Capacity (flat 20% hypothetical assumption)
+  committedCapacitySavingsUsd: number;
   finalOptimizedMonthlyUsd: number;
 }
 
@@ -85,10 +63,12 @@ export interface ModelAlternativeOption {
   modelId: string;
   displayName: string;
   provider: ProviderId;
+  providerName: string;
   inputPer1MTokensUsd: number;
   outputPer1MTokensUsd: number;
   qualityTier: QualityTierRank;
   projectedMonthlyUsd: number;
+  monthlySavingsVsCurrentUsd: number;
   advantages: string;
   tradeOffs: string;
 }
@@ -96,16 +76,34 @@ export interface ModelAlternativeOption {
 export interface WorkloadOptimizationResult {
   workloadId: string;
   workloadName: string;
+  monthlyRequests: number;
+  monthlyInputTokens: number;
+  monthlyOutputTokens: number;
+  taskType: TaskType;
+  qualityRequirement: QualityRequirement;
+
   currentProvider: ProviderId;
   currentModelId: string;
   currentModelName: string;
+  currentQualityTier: QualityTierRank;
+
+  recommendedProvider: ProviderId;
   recommendedModelId: string;
   recommendedModelName: string;
-  recommendedProvider: ProviderId;
+  recommendedQualityTier: QualityTierRank;
+  downgradeFound: boolean;
+
+  cachingEligible: boolean;
+  batchSupported: boolean;
+  routingAppliedSplitPct: number;
+  routingTargetModelName: string | null;
+
   breakdown: LeverBreakdown;
   totalMonthlySavingsUsd: number;
   totalAnnualSavingsUsd: number;
   reductionPct: number;
+  preCommittedReductionPct: number;
+
   explanation: string;
   assumptions: string[];
   topAlternatives: ModelAlternativeOption[];
@@ -113,6 +111,10 @@ export interface WorkloadOptimizationResult {
 
 export interface OptimizationSummary {
   currentMonthlyUsd: number;
+  currentAnnualUsd: number;
+  preCommittedMonthlyUsd: number;
+  preCommittedSavingsUsd: number;
+  preCommittedReductionPct: number;
   optimizedMonthlyUsd: number;
   monthlySavingsUsd: number;
   annualSavingsUsd: number;
@@ -126,4 +128,3 @@ export interface OptimizationSummary {
   };
   workloads: WorkloadOptimizationResult[];
 }
-
