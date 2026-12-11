@@ -1,10 +1,12 @@
 # Build Log — TokenTrim (LLM Cost Optimizer)
 
 ## Day 1 — 2026-12-11
-**Hours worked:** 3.5
+**Hours worked:** 8
 **Shipped today:**
-- Phase 1: Initialized `meterline-llm-cost-optimizer` with Next.js App Router, TypeScript, Tailwind CSS v4, Vitest, ESLint, `.env.example`, domain types (`src/lib/engine/types.ts`), Zod schemas (`src/lib/validation/workload.ts`), `/api/health`, smoke tests, and `ARCHITECTURE.md`.
-- Phase 2: Built the reusable UI design system (`button`, `card`, `badge`, `input`, `select`, `modal`, `tooltip`, `spinner`, `notification`, `section-heading`), responsive `Navbar` and `Footer`, full 10-section landing page, `/analyze` placeholder route, `/methodology` privacy & pipeline page, `LANDING_COPY.md`, and landing page tests.
-**Learned:** Keeping the landing page sections as Server Components (isolating `"use client"` strictly to `Navbar` and `FaqSection`) keeps First Load JS lean for mobile Lighthouse targets. Also explicitly labeled illustrative preview data so no sample savings are mistaken for real customer outcomes.
-**Stuck on:** Need to verify current official pricing pages across all 6 providers in Phase 5 (`PRICING_SOURCES.md`) before coding the model catalog.
-**Tomorrow:** Implement Phase 3 (dynamic multi-workload input form with persistent local state, validation, and model selector scaffolding).
+- **Phase 1:** Initialized `meterline-llm-cost-optimizer` with Next.js App Router, TypeScript, Tailwind CSS v4, Vitest, ESLint, `.env.example`, domain types (`src/lib/engine/types.ts`), Zod schemas (`src/lib/validation/workload.ts`), `/api/health`, smoke tests, and `ARCHITECTURE.md`.
+- **Phase 2:** Built reusable UI design system primitives (`button`, `card`, `badge`, `input`, `select`, `modal`, `tooltip`, `spinner`, `notification`, `section-heading`), responsive `Navbar` and `Footer`, 10-section conversion landing page, `/methodology` page, `LANDING_COPY.md`, and landing page tests.
+- **Phase 3:** Researched current official pricing across all 6 providers (`openai`, `anthropic`, `google`, `mistral`, `deepseek`, `groq`) and built `src/lib/pricing/*` (`types.ts`, `providers.ts`, `model-catalog.ts`, `pricing-validation.ts`, `presets.ts`). Implemented the sequential, non-double-counting deterministic cost engine (`src/lib/engine/cost-engine.ts`), multi-workload form with `localStorage` persistence (`WorkloadForm`, `WorkloadRow`), Recharts sequential breakdown chart (`SavingsChart`), full `ResultsDashboard` with top-3 model alternatives and honest `<$50` / `>$1,000` states, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, and 22 automated tests.
+- **Phase 4:** Built plain-English AI intake (`POST /api/intake`, `src/lib/ai/intake-prompt.ts`, `src/lib/ai/intake-service.ts`), strict Zod schema with catalog `modelId` verification (`src/lib/validation/intake.ts`), IP rate limiter & `$5.00/day` spend guard (`src/lib/security/*`), Option A / Option B UI on `/analyze` (`NaturalLanguageIntake`, `ExtractedReviewPanel`), `PROMPTS.md`, `TESTS.md`, and 13 new mocked AI/UI tests.
+**Learned:** Separating `inferredFields` from `missingFields` in the extraction schema prevents the AI from disguising invented token counts as user facts, and requiring an explicit `ExtractedReviewPanel` confirmation gate keeps the deterministic Phase 3 engine isolated from unverified LLM guesses.
+**Stuck on:** Ensuring Recharts `ResponsiveContainer` doesn't emit zero-dimension warnings in JSDOM during UI tests (resolved by explicit `minWidth`/`minHeight` and `ResizeObserver` test setup).
+**Tomorrow:** Await user review of Phases 3–4, then proceed to Supabase database persistence, Resend transactional email, shareable `/report/[id]` URLs + dynamic OG images, and CI/CD.
