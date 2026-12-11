@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export interface RateLimitResult {
@@ -29,6 +30,13 @@ export function extractClientIp(headers: Headers): string {
   return "127.0.0.1";
 }
 
+/**
+ * Hashes client IP with SHA-256 so raw PII IP addresses are never persisted in DB.
+ */
+export function hashClientIp(ip: string): string {
+  return createHash("sha256").update(ip).digest("hex").slice(0, 24);
+}
+
 function getSupabaseAdmin() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -56,7 +64,8 @@ export async function checkRateLimit({
     Number.isFinite(windowSeconds) && windowSeconds > 0 ? windowSeconds : 3600;
   const nowMs = Date.now();
   const windowMs = safeWindowSec * 1000;
-  const bucketKey = `${routeKey}:${ip}`;
+  const ipHash = hashClientIp(ip);
+  const bucketKey = `${routeKey}:${ipHash}`;
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
@@ -80,7 +89,7 @@ export async function checkRateLimit({
 
         await supabase.from("ip_rate_limits").insert({
           bucket_key: bucketKey,
-          ip_address: ip,
+          ip_address: ipHash,
           route_key: routeKey,
         });
 
@@ -125,4 +134,3 @@ export async function checkRateLimit({
     limit: safeMax,
   };
 }
-

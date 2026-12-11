@@ -31,3 +31,10 @@ export function formatCompactNumber(value: number): string {
     maximumFractionDigits: 1,
   }).format(value);
 }
+
+export function resolveAppBaseUrl(requestOrigin?: string): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
+  if (requestOrigin) return requestOrigin.replace(/\/+$/, "");
+  return "http://localhost:3000";
+}

@@ -14,7 +14,7 @@ flowchart TD
 
     subgraph Guardrails [Server-Side AI Guardrails]
         VAL_REQ[Zod Length/Input Check]
-        RL[IP Rate Limiter]
+        RL[IP Rate Limiter - Hashed IP]
         CAP[$5/Day LLM Spend Guard]
     end
 
@@ -22,46 +22,57 @@ flowchart TD
     CAP -->|Under Cap| LLM[OpenAI gpt-4o-mini JSON Output]
     CAP -->|Cap Hit / Timeout / No Key| FB[Manual Entry Fallback + Preserved Text]
     LLM --> ZOD[Zod Schema + Catalog Model ID Verification]
-    ZOD -->|Editable Draft + Inferred/Missing Flags| REV[ExtractedReviewPanel]
-    REV -->|User Confirms Inputs| FORM
+    ZOD -->|Editable Draft| REV[ExtractedReviewPanel]
+    REV -->|User Confirms| FORM
 
-    FORM -->|Zod Validation + Submit| ENG[Deterministic Cost Engine]
+    FORM -->|Zod Validation| ENG[Deterministic Cost Engine]
     ENG --> CAT[(Model Pricing Catalog & Quality Tiers)]
     ENG --> DASH[ResultsDashboard + Recharts SavingsChart]
+
+    DASH -->|Save Report| API_REP[/api/reports POST/]
+    DASH -->|Optional Email Capture| API_LEAD[/api/leads POST/]
+    DASH -->|Low-Savings Alert Signup| API_ALT[/api/alerts POST/]
+
+    API_REP -->|Recalculate Server-Side| DB[(Supabase PostgreSQL + RLS)]
+    API_LEAD -->|Save + Deduplicate| DB
+    API_LEAD -->|Send Link| EMAIL[Resend HTML Email]
+    API_ALT -->|Early-Access Interest| DB
+
+    DB -->|publicReportDtoSchema Sanitizer| PUB[/report/id + Dynamic OG Image/]
 ```
 
-## 2. Workload Form & Plain-English Intake Architecture
+## 2. Database Schema & Privacy Model (`supabase/migrations/20261211000001_initial_schema.sql`)
 
-- **Option A (`NaturalLanguageIntake` + `ExtractedReviewPanel`):** Collects up to 2,000 characters, calls `/api/intake`, and renders an explicit review step where `User provided`, `AI inferred`, and `Missing · Required` fields are visually separated. Ambiguous model references (e.g., `"GPT-4-class"`) surface clickable catalog matches instead of silently guessing.
-- **Option B (`WorkloadForm` + `WorkloadRow`):** Always accessible without AI, persists drafts in `localStorage` (`tokentrim_workloads_v1`), and validates with `workloadArraySchema`.
-- **Confirmation Gate:** The deterministic engine `optimizeWorkloads()` is invoked **only** after the user explicitly submits `WorkloadForm` or clicks **Confirm & Calculate Costs** in `ExtractedReviewPanel`.
+Six PostgreSQL tables with UUID primary keys, foreign key cascades, check constraints, and Row Level Security (RLS) enabled on every table:
 
-## 3. Model Pricing Catalog & Update Strategy
+1. **`reports`:** Stores `public_slug` (12-char cryptographic base64url slug), `submission_hash` (idempotency deduplication), calculated monthly/annual spend & savings totals, `optimization_breakdown` JSONB, and `expires_at` (365-day retention).
+2. **`workloads`:** Stores normalized workload parameters and `optimization_result` JSONB linked via `report_id` (`ON DELETE CASCADE`).
+3. **`leads`:** Stores `email` (lowercased/trimmed), optional `company_name`, `role`, `monthly_spend_band`, `consent_accepted`, and `email_delivery_status` (`pending` | `sent` | `skipped` | `failed`) with `unique (report_id, email)`.
+4. **`price_alert_subscriptions`:** Stores notification-interest signups for low-savings (`<$50/mo`) stacks (`unique (email)`), explicitly labeled as early-access interest rather than active live price-polling.
+5. **`daily_llm_usage`:** Shared persistent UTC daily spend ledger enforcing the `$5.00/day` AI extraction cap.
+6. **`ip_rate_limits`:** Stores sliding-window request counts keyed by SHA-256 hashed IP addresses (`hashClientIp`) so raw PII IPs are not persisted.
 
-- **Centralized Catalog:** `src/lib/pricing/model-catalog.ts` stores verified models across 6 providers (`openai`, `anthropic`, `google`, `mistral`, `deepseek`, `groq`), covering `flagship`, `mid`, and `small` tiers for every provider.
-- **Pricing Update Strategy:** The catalog is a manually audited snapshot (checked `2026-12-11`, documented in `PRICING_SOURCES.md`). Updating prices requires updating `model-catalog.ts`, `lastVerifiedDate`, and `PRICING_SOURCES.md`, then running `npm test`. Unsupported features (e.g., Groq Llama prompt caching, DeepSeek native Batch API) are explicitly flagged `supported: false`.
+### Privacy & Security Decisions
+- **Least-Privilege Access:** RLS denies direct `anon`/`authenticated` table access. Only server-side Next.js API routes and Server Components access Supabase via `SUPABASE_SERVICE_ROLE_KEY`.
+- **Server-Side Recalculation:** `POST /api/reports` and `POST /api/leads` accept raw workloads and recompute all numbers server-side using `optimizeWorkloads()`, ignoring any client totals.
+- **Public DTO Filtering (`sanitizeToPublicReportDto`):** `/report/[id]`, `GET /api/reports/[id]`, and `/report/[id]/opengraph-image` strictly validate `publicSlug` (`^[A-Za-z0-9_-]{8,32}$`) and project only non-PII fields through `publicReportDtoSchema`. Email addresses, company names, leads, and internal database UUIDs never cross the public API boundary.
 
-## 4. Cost Engine Architecture & Double-Counting Prevention
+## 3. Transactional Email & Failure Behavior (`src/lib/email/resend.ts`)
 
-`src/lib/engine/cost-engine.ts` executes a **strictly sequential telescoping pipeline** per workload:
+- **Resend Integration:** Sends responsive dark-themed HTML report summaries with Meterline branding and the public `/report/[id]` link.
+- **Deduplication:** Repeated submissions for the same `(report_id, email)` pair with `email_delivery_status = 'sent'` return `emailStatus: 'already_sent'` without sending duplicate emails.
+- **Failure & Unconfigured Handling:**
+  - If `RESEND_API_KEY` is missing, the report and lead are still saved in Supabase, `email_delivery_status` is set to `'skipped'`, and the UI notifies the user honestly while surfacing the shareable `/report/[id]` URL.
+  - If Resend returns an error, `email_delivery_status` is recorded as `'failed'`, and the report link remains immediately usable.
 
-1. **Current Baseline:** `(requests * avgInputTokens / 1e6 * inputPrice) + (requests * avgOutputTokens / 1e6 * outputPrice)`.
-2. **Model Downgrade:** Picks the cheapest model meeting the user's `qualityRequirement` for the `taskType`. All downstream levers run on this selected model—never on the replaced model.
-3. **Prompt Caching:** Applied on the selected model only when `caching.supported === true` and `repeatedPrefixTokens >= minPrefixTokens`, assuming a 90% cache hit / 10% write refresh split.
-4. **Batch Processing:** Applied strictly to `afterCachingMonthlyUsd * batchEligiblePct * discountFraction` when `batch.supported === true`.
-5. **Smart Routing:** Applied only when `qualityRequirement === "good_enough"`, routing a task-specific easy share (`15%–50%`) strictly from remaining **non-batch** traffic (`1 - batchShare`).
-6. **Meterline Committed Capacity:** Applies the assignment's hypothetical flat 20% discount once to `afterRoutingMonthlyUsd`, displayed separately from API-only savings.
+## 4. Public Shareable Reports & Dynamic Open Graph Cards
+
+- **`/report/[id]` (`src/app/report/[id]/page.tsx`):** Server-rendered public view reusing `ResultsDashboard` with a creation date, privacy confirmation notice, and one-click URL copy button. Invalid or missing slugs render `not-found.tsx` and safe non-indexing metadata.
+- **`/report/[id]/opengraph-image.tsx`:** Uses `next/og` `ImageResponse` (`1200x630` PNG) displaying Meterline branding, monthly savings, annual savings, and percentage reduction—with zero personal information.
 
 ## 5. LLM Cost, Abuse Controls & Honest Limitations
 
-- **Server-Side Only:** `OPENAI_API_KEY` is read exclusively inside `src/lib/ai/intake-service.ts`.
-- **Input & Output Bounds:** Descriptions are capped at `2,000` characters (`intakeRequestSchema`); `max_tokens` is capped at `1,200`; `AbortController` enforces a `12s` timeout; model selection is locked to an allow-list (`gpt-4o-mini` default).
-- **IP Rate Limiting (`src/lib/security/rate-limit.ts`):** Limits `/api/intake` requests per IP window (default 20/hour).
-- **Daily $5.00 Spend Cap (`src/lib/security/spend-guard.ts`):** Estimates worst-case cost pre-flight and records actual token spend against the UTC daily ledger. When `$5.00` is reached, AI intake returns `503` while manual entry remains fully usable.
-- **Honest Storage & Enforcement Limitations:** When `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, `daily_llm_usage` and `ip_rate_limits` persist in shared PostgreSQL across serverless instances. Without Supabase configured (local dev), the guard falls back to process-local memory, which resets on cold starts/redeploys and cannot enforce a global cap across multiple serverless workers. In addition, concurrent in-flight requests right at `$4.99` can slightly overshoot `$5.00` unless backed by an atomic database increment RPC or provider-level hard spend limit in the OpenAI billing dashboard.
-
-## 6. Scaling to 10,000 Reports per Day
-
-- Cost engine executes in-memory in <2ms per request.
-- Move IP rate limiting and normalized prompt-extraction caching to Redis / Vercel KV.
-- Store saved reports in Supabase PostgreSQL (Phase 7) and edge-cache immutable `/report/[id]` and OG image responses.
+- **Intake Guardrails:** `2,000`-char input cap, `1,200` `max_tokens`, `12s` timeout, allow-listed extraction model (`gpt-4o-mini`), IP rate limits, and `$5.00/day` budget check.
+- **Limitations:**
+  - When `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are not configured locally, saving reports returns a controlled `503 DB_NOT_CONFIGURED` error, and the AI spend guard/rate limiter falls back to process-local memory.
+  - Price-change alert signups record user interest in PostgreSQL; automated background price-change polling and outbound alert cron jobs are outside Phase 5 scope.

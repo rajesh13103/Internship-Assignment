@@ -10,6 +10,7 @@ import { NaturalLanguageIntake } from "@/components/analyzer/natural-language-in
 import { ExtractedReviewPanel } from "@/components/analyzer/extracted-review-panel";
 import { WorkloadForm } from "@/components/analyzer/workload-form";
 import { ResultsDashboard } from "@/components/results/results-dashboard";
+import { ReportActionsPanel } from "@/components/results/report-actions-panel";
 import { optimizeWorkloads } from "@/lib/engine/cost-engine";
 import type { OptimizationSummary, WorkloadInput } from "@/lib/engine/types";
 import type { IntakeExtractionResponse } from "@/lib/validation/intake";
@@ -25,11 +26,13 @@ export default function AnalyzePage() {
   );
   const [confirmedExternalWorkloads, setConfirmedExternalWorkloads] =
     React.useState<WorkloadInput[] | null>(null);
+  const [analyzedWorkloads, setAnalyzedWorkloads] = React.useState<WorkloadInput[]>([]);
   const [summary, setSummary] = React.useState<OptimizationSummary | null>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
 
   const handleAnalyze = (workloads: WorkloadInput[]) => {
     const result = optimizeWorkloads(workloads);
+    setAnalyzedWorkloads(workloads);
     setSummary(result);
 
     requestAnimationFrame(() => {
@@ -139,13 +142,22 @@ export default function AnalyzePage() {
             onAnalyze={handleAnalyze}
             onResetResults={() => {
               setSummary(null);
+              setAnalyzedWorkloads([]);
               setConfirmedExternalWorkloads(null);
             }}
           />
         )}
 
-        <div ref={resultsRef} className="mt-12">
-          {summary && <ResultsDashboard summary={summary} />}
+        <div ref={resultsRef} className="mt-12 space-y-10">
+          {summary && (
+            <>
+              <ResultsDashboard summary={summary} />
+              <ReportActionsPanel
+                workloads={analyzedWorkloads}
+                summary={summary}
+              />
+            </>
+          )}
         </div>
       </main>
 
