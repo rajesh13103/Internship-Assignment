@@ -88,7 +88,7 @@ export function HeroSection() {
                 <p className="text-[11px] font-medium text-slate-400">Current Spend</p>
                 <p className="mt-1 font-mono text-lg font-semibold text-slate-200 sm:text-xl">
                   $4,820
-                  <span className="text-xs font-normal text-slate-500">/mo</span>
+                  <span className="text-xs font-normal text-slate-400">/mo</span>
                 </p>
               </div>
               <div className="rounded-xl border border-teal-500/30 bg-teal-500/5 p-3.5">

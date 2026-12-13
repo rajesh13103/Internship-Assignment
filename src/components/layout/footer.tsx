@@ -78,14 +78,14 @@ export function Footer() {
                   hello@meterline.example
                 </a>
               </li>
-              <li className="text-xs text-slate-500">
+              <li className="text-xs text-slate-400">
                 Meterline Committed Capacity (Assignment Demo)
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-slate-800/80 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} TokenTrim by Meterline. All rights reserved.</p>
           <p>
             Public pricing figures verified against official provider documentation.

@@ -59,7 +59,7 @@ export function DashboardPreviewSection() {
               <p className="mt-2 font-mono text-3xl font-semibold text-slate-100">
                 $4,820
               </p>
-              <p className="mt-1 text-xs text-slate-500">Across 3 illustrative workloads</p>
+              <p className="mt-1 text-xs text-slate-400">Across 3 illustrative workloads</p>
             </div>
 
             <div className="rounded-xl border border-teal-500/35 bg-teal-500/5 p-5">
@@ -102,7 +102,7 @@ export function DashboardPreviewSection() {
                   <tr key={row.name} className="hover:bg-slate-900/40">
                     <td className="px-4 py-3.5">
                       <p className="font-medium text-slate-100">{row.name}</p>
-                      <p className="text-xs text-slate-500">{row.volume}</p>
+                      <p className="text-xs text-slate-400">{row.volume}</p>
                     </td>
                     <td className="px-4 py-3.5 font-mono text-xs text-slate-300">
                       {row.current}

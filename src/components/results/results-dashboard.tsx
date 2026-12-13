@@ -148,7 +148,7 @@ export function ResultsDashboard({ summary }: ResultsDashboardProps) {
                       <span className="font-medium text-slate-100">
                         {wl.currentModelName}
                       </span>
-                      <span className="block text-slate-500">
+                      <span className="block text-slate-400">
                         {QUALITY_TIER_LABELS[wl.currentQualityTier]}
                       </span>
                     </td>
@@ -263,7 +263,7 @@ export function ResultsDashboard({ summary }: ResultsDashboardProps) {
                     {wl.assumptions.map((note) => (
                       <li key={note} className="flex items-start gap-2">
                         <Info
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500"
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400"
                           aria-hidden="true"
                         />
                         <span>{note}</span>
@@ -281,7 +281,7 @@ export function ResultsDashboard({ summary }: ResultsDashboardProps) {
 
                   {wl.topAlternatives.length === 0 ? (
                     <p className="flex items-center gap-2 text-xs text-slate-400">
-                      <AlertCircle className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                      <AlertCircle className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       No alternative models meet your selected quality tier for this task.
                     </p>
                   ) : (
