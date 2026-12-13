@@ -18,12 +18,14 @@ export default function HomePage() {
         <HeroSection />
         <ProblemSection />
         <HowItWorksSection />
-        <FeaturesSection />
-        <DashboardPreviewSection />
-        <ProvidersSection />
-        <TrustSection />
-        <FaqSection />
-        <CtaBanner />
+        <div className="cv-auto">
+          <FeaturesSection />
+          <DashboardPreviewSection />
+          <ProvidersSection />
+          <TrustSection />
+          <FaqSection />
+          <CtaBanner />
+        </div>
       </main>
       <Footer />
     </div>

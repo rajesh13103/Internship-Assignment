@@ -15,9 +15,9 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               Product
-            </h3>
+            </h2>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link href="/analyze" className="transition hover:text-teal-300">
@@ -38,9 +38,9 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               Documentation &amp; Methodology
-            </h3>
+            </h2>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link href="/methodology" className="transition hover:text-teal-300">
@@ -61,9 +61,9 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               Privacy &amp; Contact
-            </h3>
+            </h2>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link href="/methodology#privacy" className="transition hover:text-teal-300">

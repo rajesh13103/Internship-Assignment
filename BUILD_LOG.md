@@ -20,9 +20,9 @@
 **Tomorrow:** Add GitHub Actions CI, security headers, `metadataBase`, and complete GTM, unit economics, metrics, and retrospective docs.
 
 ## Day 3 — 2026-12-13
-**Hours worked:** 3
-**Shipped today:** Added `.github/workflows/ci.yml` (lint, typecheck, Vitest, production build on `main`), configured `metadataBase` in `src/app/layout.tsx`, added HTTP security headers in `next.config.ts`, `src/app/icon.svg`, `src/app/robots.ts`, upgraded low-contrast `text-slate-500` labels to `text-slate-400` for WCAG AA Lighthouse readiness, added 3 `ReportActionsPanel` UI tests (`src/tests/report-actions-ui.test.tsx`), and authored `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `RETRO.md`, `CUSTOMER_CONVERSATIONS.md` (template), and updated `README.md` with the 5 key engineering decisions.
-**Learned:** Writing `UNIT_ECONOMICS.md` side by side with `GTM.md` highlights how sensitive the `$1M ARR` path is to the `>$1,000/mo` report-to-call conversion rate and organic `/report/[id]` referral loop.
+**Hours worked:** 4
+**Shipped today:** Added `.github/workflows/ci.yml` (lint, typecheck, Vitest, production build on `main`), configured `metadataBase` and `public/icon.svg` in `src/app/layout.tsx`, added HTTP security headers in `next.config.ts`, `src/app/robots.ts`, and `src/app/sitemap.ts`, upgraded low-contrast `text-slate-500` labels to `text-slate-400`, fixed footer `<h2>` heading hierarchy, lazy-loaded `SavingsChart` with `next/dynamic` (reducing `/analyze` and `/report/[id]` First Load JS by >100 kB), added 3 `ReportActionsPanel` UI tests (`src/tests/report-actions-ui.test.tsx`), and authored `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `RETRO.md`, `CUSTOMER_CONVERSATIONS.md` (template), and updated `README.md`. Local mobile Lighthouse audits on `next start` achieved 95/100/100/100 (`/`) and 99/100/100/100 (`/analyze`).
+**Learned:** Running `next build` while `next dev` was sharing `.next` caused transient dev chunk errors; stopping dev before production builds and lazy-loading Recharts dropped Landing Page mobile TBT dramatically (Performance 80 -> 95). Also caught a footer `<h3>` skipping `<h2>` on `/analyze` via Lighthouse Accessibility.
 **Stuck on:** Need to complete 3 real customer interviews for `CUSTOMER_CONVERSATIONS.md`, deploy live to Vercel with Supabase/OpenAI/Resend env vars, run mobile Lighthouse, and capture 3 screenshots + demo video.
 **Tomorrow:** Conduct real customer conversations, push to GitHub to verify green CI checks, and configure live Supabase + Vercel deployment.
 

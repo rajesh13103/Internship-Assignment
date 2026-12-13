@@ -19,6 +19,11 @@ html {
   scroll-behavior: smooth;
 }
 
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 520px;
+}
+
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);

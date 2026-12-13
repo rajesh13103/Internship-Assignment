@@ -9,10 +9,10 @@ export function HeroSection() {
       id="product"
       className="relative overflow-hidden border-b border-slate-800/70 pt-14 pb-20 sm:pt-20 sm:pb-24"
     >
-      {/* Subtle radial glow */}
+      {/* Subtle radial glow (pure CSS gradient, no expensive blur filter pass) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-teal-500/15 via-cyan-500/10 to-transparent blur-3xl"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_65%_55%_at_50%_0%,rgba(20,184,166,0.16),rgba(34,211,238,0.06)_45%,transparent_75%)]"
       />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10">
@@ -38,6 +38,7 @@ export function HeroSection() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/analyze"
+              prefetch={false}
               className={buttonVariants({ variant: "primary", size: "lg" })}
             >
               Analyze My AI Costs

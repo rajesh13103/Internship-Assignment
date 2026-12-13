@@ -6,11 +6,7 @@ export function CtaBanner() {
   return (
     <section className="py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl border border-teal-500/30 bg-gradient-to-br from-[#0D1A2D] via-[#0B1424] to-[#08101C] p-8 text-center shadow-[0_20px_60px_-20px_rgba(20,184,166,0.25)] sm:p-12">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-teal-500/15 blur-3xl"
-          />
+        <div className="relative overflow-hidden rounded-3xl border border-teal-500/30 bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,rgba(20,184,166,0.16),transparent_65%),linear-gradient(135deg,#0D1A2D,#0B1424,#08101C)] p-8 text-center shadow-[0_20px_60px_-20px_rgba(20,184,166,0.25)] sm:p-12">
           <h2 className="relative text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
             See what your current LLM stack actually costs
           </h2>

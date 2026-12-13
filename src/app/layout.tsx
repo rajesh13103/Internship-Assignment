@@ -17,6 +17,9 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(resolveAppBaseUrl()),
+  icons: {
+    icon: "/icon.svg",
+  },
   title: {
     default: "TokenTrim — LLM Cost Optimizer by Meterline",
     template: "%s | TokenTrim",

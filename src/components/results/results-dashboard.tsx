@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   ArrowRight,
@@ -12,10 +13,22 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { NotificationBanner } from "@/components/ui/notification";
-import { SavingsChart } from "@/components/results/savings-chart";
 import { QUALITY_TIER_LABELS, TASK_TYPE_LABELS } from "@/lib/pricing/providers";
 import { formatCompactNumber, formatPreciseCurrency } from "@/lib/utils";
 import type { OptimizationSummary } from "@/lib/engine/types";
+
+const SavingsChart = dynamic(
+  () => import("@/components/results/savings-chart").then((mod) => mod.SavingsChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="h-80 w-full animate-pulse rounded-2xl border border-slate-800 bg-[#0B1221]"
+      />
+    ),
+  }
+);
 
 export interface ResultsDashboardProps {
   summary: OptimizationSummary;
