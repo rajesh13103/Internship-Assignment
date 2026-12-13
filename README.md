@@ -2,7 +2,18 @@
 
 TokenTrim is a free SaaS web application built for Meterline that helps engineering teams and startups cut their monthly Large Language Model (LLM) API bills without sacrificing output quality. Users can describe their AI workloads in plain English or enter metrics manually, review inferred values, run a deterministic sequential cost engine across six providers, and save or share privacy-safe public reports.
 
-> **Current Build Status:** Phases 1–5 implemented and verified locally (`typecheck`, `lint`, `vitest`, `next build`). Live external services (Supabase, OpenAI, Resend) activate once environment variables are provided; CI/CD (`ci.yml`), Vercel deployment, and remaining entrepreneurial docs are upcoming.
+- **Deployed Website:** `[Pending live Vercel deployment — add production URL after deploying]`
+- **Demo Video:** `[Pending recording — add Loom/YouTube walkthrough URL]`
+- **GitHub Repository:** https://github.com/rajesh13103/Internship-Assignment
+
+## Screenshots
+
+> `[Capture and commit at least 3 screenshots after deploying to Vercel:]`
+> 1. `docs/screenshots/01-landing.png` — Landing page hero & illustrative preview
+> 2. `docs/screenshots/02-analyzer-intake.png` — Plain-English AI intake & review confirmation screen
+> 3. `docs/screenshots/03-results-report.png` — Results dashboard, sequential lever chart, and public `/report/[id]` view
+
+---
 
 ## Quick Start
 
@@ -35,11 +46,9 @@ cp .env.example .env.local
 
 ### 3. Supabase Database Migration
 
-Apply the SQL migration in `supabase/migrations/20261211000001_initial_schema.sql` using the Supabase SQL Editor or Supabase CLI (`supabase db push`). It creates:
-- `reports`, `workloads`, `leads`, `price_alert_subscriptions`, `daily_llm_usage`, and `ip_rate_limits`
-- UUID primary keys, foreign key cascades, unique constraints, check constraints, indexes, and strict Row Level Security (RLS) policies denying direct `anon`/`authenticated` reads.
+Apply `supabase/migrations/20261211000001_initial_schema.sql` in the Supabase SQL Editor or via Supabase CLI (`supabase db push`) to create `reports`, `workloads`, `leads`, `price_alert_subscriptions`, `daily_llm_usage`, and `ip_rate_limits` with Row Level Security enabled.
 
-### 4. Run locally & test
+### 4. Local Development & Verification
 
 ```bash
 npm run dev        # Start local Next.js server on http://localhost:3000
@@ -49,10 +58,18 @@ npm test           # Run Vitest suite (uses mocked LLM, Supabase, and Resend)
 npm run build      # Production build verification
 ```
 
-## Key Technical Decisions
+### 5. Deploy to Vercel
 
-1. **AI Strictly Isolated to Intake:** Plain-English extraction runs only in `POST /api/intake` (`gpt-4o-mini` structured JSON + Zod validation). All pricing, downgrades, caching, batching, routing, and savings calculations run in deterministic TypeScript (`src/lib/engine/cost-engine.ts`).
-2. **Sequential Pipeline Prevents Double-Counting:** Optimization levers execute in a strict telescoping sequence (`Baseline -> Model Downgrade -> Prompt Caching -> Batch Processing -> Smart Routing -> Hypothetical 20% Meterline Discount`).
-3. **Server-Side Cost Recalculation:** `POST /api/reports` and `POST /api/leads` never trust client-submitted totals; the server validates workloads and recalculates everything through `optimizeWorkloads()`.
-4. **Privacy-Safe Public Reports (`/report/[id]`):** Public retrieval projects rows through `publicReportDtoSchema`, stripping email addresses, company names, lead records, and internal UUIDs before rendering or generating dynamic Open Graph images.
-5. **Graceful External Service Fallbacks:** Missing `OPENAI_API_KEY` falls back cleanly to manual entry; missing `RESEND_API_KEY` or email delivery failure still saves the report and surfaces the shareable `/report/[id]` link honestly without pretending an email was sent.
+1. Import the GitHub repository into Vercel with root directory set cleanly (repository root).
+2. Add the environment variables above in **Vercel → Project Settings → Environment Variables** (setting `NEXT_PUBLIC_APP_URL` to your `https://<your-app>.vercel.app` domain).
+3. Deploy `main`; verify `/api/health`, `/analyze`, and `/report/[id]` live, then run Lighthouse Mobile (`Performance >= 85`, `Accessibility >= 90`, `Best Practices >= 90`).
+
+---
+
+## Decisions (5 Key Technical Trade-Offs)
+
+1. **AI Strictly Isolated to Plain-English Intake:** Using `gpt-4o-mini` solely inside `POST /api/intake` with Zod validation keeps all monetary math 100% deterministic in TypeScript (`src/lib/engine/cost-engine.ts`). We traded slightly more TypeScript modeling code for auditability, zero hallucinated savings, and effortless unit testing.
+2. **Sequential Telescoping Pipeline Over Independent Multipliers:** Instead of applying caching, batching, and routing independently to the original baseline, every lever operates strictly on remaining post-previous-lever spend (`Baseline → Downgrade → Caching → Batch → Routing → Hypothetical 20% Meterline Discount`). This prevents inflated savings claims (such as caching a flagship model you just recommended replacing).
+3. **Nullable Extraction Schema + Mandatory Human Review Gate:** Early prompt iterations guessed missing token counts silently. Switching to nullable fields + `candidateModelIds` for ambiguous names (`"GPT-4-class"`) forces users to confirm or edit inferred values in `ExtractedReviewPanel` before running calculations, trading one extra click for far higher output trust.
+4. **Curated Pricing Snapshot Over Live Price Scraping:** `src/lib/pricing/model-catalog.ts` uses an audited snapshot (`2026-12-11`, sourced in `PRICING_SOURCES.md`) instead of fragile HTML scraping of 6 provider sites. This avoids broken deployments if a vendor changes DOM layout, at the cost of manual snapshot updates when prices change.
+5. **Server-Side Supabase Access + Strict Public DTO Projection:** Enabling RLS on all tables to block `anon` reads and routing writes/reads through Next.js API routes with `publicReportDtoSchema` ensures `email`, `companyName`, and internal UUIDs can never leak onto `/report/[id]` or Open Graph cards.
