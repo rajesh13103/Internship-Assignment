@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { resolveAppBaseUrl } from "@/lib/utils";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,6 +16,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(resolveAppBaseUrl()),
   title: {
     default: "TokenTrim — LLM Cost Optimizer by Meterline",
     template: "%s | TokenTrim",
@@ -36,4 +38,3 @@ export default function RootLayout({
     </html>
   );
 }
-
